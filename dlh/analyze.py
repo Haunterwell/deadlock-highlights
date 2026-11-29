@@ -58,6 +58,30 @@ def objective_camera(demo, team, pos):
             round(pitch, 1), round(yaw, 1)]
 
 
+RESPAWN_MARGIN = 32  # ticks depois de renascer antes de mandar a camera para o jogador
+
+
+def avoid_absent_player(demo, h, hero_id):
+    """Ajusta o comeco do clipe para o jogador ja estar vivo no mapa quando a camera for para ele.
+
+    Enquanto espera para renascer, o heroi nao existe no mapa, e mandar a camera para ele derruba o Deadlock
+    (client.dll, visto em 29/11/2026). Se ele nao volta antes do lance, `player_ready` fica False.
+    """
+    import polars as pl
+
+    ticks = demo.player_ticks.filter(
+        (pl.col("hero_id") == hero_id) & pl.col("is_alive")
+        & pl.col("tick").is_between(h["tick_start"], h["tick_first"]))["tick"]
+    first = ticks.min()
+    h["player_ready"] = first is not None
+    if first is None or first <= h["tick_start"] + 1 or h.get("camera"):
+        # camera no objetivo nao depende do jogador, so o plano B dela depende
+        if h.get("camera"):
+            h["player_ready"] = first is not None and first <= h["tick_start"] + 1
+        return
+    h["tick_start"] = min(first + RESPAWN_MARGIN, h["tick_first"])
+
+
 def first_guardian(demo):
     """(tick, time, entity_id, (x, y, z)) do primeiro Guardian que caiu, ou None.
 
@@ -150,12 +174,15 @@ def find_highlights(demo_path, window_s=20.0, min_kills=2, before_s=8.0, min_ass
                 if a in players and a not in (att, vic):
                     events.setdefault(a, []).append({"tick": k["tick"], "victim": vic, "kind": "assist"})
 
+    def entry_id(p):
+        sid = p.get("steam_id") or 0
+        return sid - STEAM64_BASE if sid > STEAM64_BASE else sid
+
     def entry(kind, hid, t0, t1, n_kills, n_assists, victims):
-        sid = players[hid].get("steam_id") or 0
         return {
             "kind": kind,
             "player": name(hid),
-            "account_id": sid - STEAM64_BASE if sid > STEAM64_BASE else sid,
+            "account_id": entry_id(players[hid]),
             "hero": hero_names.get(hid, str(hid)) if isinstance(hero_names, dict) else str(hid),
             "kills": n_kills,
             "assists": n_assists,
@@ -223,6 +250,13 @@ def find_highlights(demo_path, window_s=20.0, min_kills=2, before_s=8.0, min_ass
             found.append(m)
         else:
             missing.append(MOMENTS[kind])
+    by_account = {entry_id(p): hid for hid, p in players.items()}
+    for h in found:
+        try:
+            avoid_absent_player(demo, h, by_account[h["account_id"]])
+        except Exception as e:
+            h["player_ready"] = False  # na duvida, nao arrisca derrubar o jogo
+            print(f"presenca de {h['player']}: {e!r}")
     found.sort(key=lambda f: f["tick_first"])
     return {
         "demo": str(Path(demo_path).resolve()),

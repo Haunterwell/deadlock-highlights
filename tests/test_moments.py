@@ -17,7 +17,13 @@ KILL = {"tick": pl.Int32, "victim_hero_id": pl.Int64, "attacker_hero_id": pl.Int
 def walkway(x, y, z, dx, dy, length=1300):
     rs = range(0, length, 20)
     return pl.DataFrame({"x": [float(x + r * dx) for r in rs], "y": [float(y + r * dy) for r in rs],
-                         "z": [float(z)] * len(rs), "is_alive": [True] * len(rs)})
+                         "z": [float(z)] * len(rs), "is_alive": [True] * len(rs), "hero_id": [99] * len(rs), "tick": [0] * len(rs)})
+
+
+def presence(hero, spans):
+    ticks = [t for a, b in spans for t in range(a, b)]
+    return pl.DataFrame({"x": [0.0] * len(ticks), "y": [0.0] * len(ticks), "z": [0.0] * len(ticks),
+                         "is_alive": [True] * len(ticks), "hero_id": [hero] * len(ticks), "tick": ticks})
 
 
 def fake_demo():
@@ -109,7 +115,37 @@ class MomentTests(unittest.TestCase):
             self.assertRegex(sent[0][-1], r"^spec_goto 1000 -1800 650 11.3 -?180$")
             self.assertEqual(len(sent), 2 if refused else 1)
             if refused:
-                self.assertIn('spec_player "bia"', sent[1])
+                self.assertIn("spec_autodirector 1", sent[1])  # bia nao esta no mapa
+                h["player_ready"] = True
+                set_camera(game, h, log, None)
+                self.assertIn('spec_player "bia"', game.send.call_args.args)
+
+    def test_clip_waits_for_respawn(self):
+        # bia (heroi 20) mata no tick 900; o clipe comecaria no 388
+        d = fake_demo()
+        d.player_ticks = presence(20, [(0, 1000)])
+        h = run(d, ["first_kill"])["highlights"][0]
+        self.assertEqual((h["tick_start"], h["player_ready"]), (388, True))
+        d.player_ticks = presence(20, [(0, 100), (600, 1000)])  # renasce no 600
+        h = run(d, ["first_kill"])["highlights"][0]
+        self.assertEqual((h["tick_start"], h["player_ready"]), (632, True))
+        d.player_ticks = presence(20, [(0, 100), (890, 1000)])  # renasce em cima do lance
+        self.assertEqual(run(d, ["first_kill"])["highlights"][0]["tick_start"], 900)
+
+    def test_absent_player_never_gets_the_camera(self):
+        d = fake_demo()
+        d.player_ticks = presence(20, [(0, 100)])  # abate postumo
+        h = run(d, ["first_kill"])["highlights"][0]
+        self.assertEqual((h["tick_start"], h["player_ready"]), (388, False))
+        game = mock.Mock()
+        set_camera(game, h, mock.Mock(), None)
+        sent = " ".join(game.send.call_args.args)
+        self.assertNotIn("spec_player", sent)
+        self.assertIn("spec_autodirector 1", sent)
+
+    def test_objective_keeps_start_but_marks_player(self):
+        h = run(fake_demo(), ["first_guardian"])["highlights"][0]
+        self.assertEqual((h["tick_start"], h["player_ready"]), (8000 - 512, False))
 
     def test_clip_names(self):
         for h in run(fake_demo())["highlights"]:

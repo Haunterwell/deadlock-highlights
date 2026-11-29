@@ -68,7 +68,9 @@ def clip_name(match, n, h, ext):
 
 
 def player_camera(h):
-    """Comandos que travam a camera no jogador do lance."""
+    """Comandos que travam a camera no jogador do lance (ou camera automatica se ele nao esta no mapa)."""
+    if not h.get("player_ready", True):
+        return ["citadel_spec_lock_to_accountid 0", "spec_autodirector 1"]
     return ["spec_autodirector 0", "spec_mode 1", f'spec_player "{h["player"]}"',
             f"citadel_spec_lock_to_accountid {h['account_id']}"]
 
@@ -85,6 +87,8 @@ GOTO_REFUSED = r"(?i)unknown command[^\n]*spec_goto|cheat[^\n]*spec_goto|spec_go
 
 def set_camera(game, h, log, stop):
     if not h.get("camera"):
+        if not h.get("player_ready", True):
+            log("   o jogador nao esta no mapa no comeco do lance; usando a camera automatica.")
         game.send("demo_resume", *player_camera(h))
         return
     pos = game.log_pos()
