@@ -217,6 +217,11 @@ DEFAULTS = {
     "min_assists": 0,
     "before_s": 8,
     "after_s": 4,
+    # momentos especiais (chaves de analyze.MOMENTS)
+    "first_kill": False,
+    "first_guardian": False,
+    "first_walker": False,
+    "patron": False,
 }
 
 

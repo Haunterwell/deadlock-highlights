@@ -115,6 +115,7 @@ footer { margin-top: 56px; color: var(--muted); font-size: 14px; border-top: 1px
     <h2 id="o-que-faz">O que o app faz</h2>
     <p>Para cada destaque, o app volta o replay alguns segundos antes do primeiro abate, coloca a câmera no jogador que fez os abates, liga a gravação do OBS e desliga alguns segundos depois do último abate. Cada clipe é salvo com um nome que já diz o que é, por exemplo:</p>
     <p><code>144195658_03_16-17_dibones_2kills.mp4</code> &nbsp;(partida, número do destaque, tempo, jogador e abates)</p>
+    <p>Você também pode marcar quatro momentos da partida para entrar na lista: o primeiro abate, o primeiro Guardian derrubado, o primeiro Walker derrubado e o Patrono derrubado. Esses clipes terminam em <code>primeiro_abate</code>, <code>primeiro_guardian</code>, <code>primeiro_walker</code> ou <code>patrono</code>.</p>
     <p>Ele não muda nada no seu Deadlock além de uma tecla de comando e não precisa de mods.</p>
 
     <h2 id="precisa">O que você precisa</h2>
@@ -152,7 +153,7 @@ footer { margin-top: 56px; color: var(--muted); font-size: 14px; border-top: 1px
     <ol class="steps">
       <li><strong>Baixe o replay da partida</strong>No Deadlock: Perfil → Histórico de partidas → escolha a partida → <b>Baixar replay</b>. O arquivo vai para <code>game\citadel\replays</code>.</li>
       <li><strong>Escolha o replay no app</strong>Na aba <b>2. Destaques e gravação</b>, clique em <b>Atualizar lista</b> e escolha a partida (a mais recente aparece primeiro).</li>
-      <li><strong>Clique em Achar destaques</strong>Em uns 5 a 15 segundos aparece a lista com tempo, jogador, herói, abates e vítimas.</li>
+      <li><strong>Clique em Achar destaques</strong>Em uns 5 a 15 segundos aparece a lista com tempo, tipo de lance, jogador, herói, abates e vítimas.</li>
       <li>
         <strong>Abra o replay no jogo</strong>
         Clique em <b>Abrir este replay no jogo</b>. Com o jogo fechado, o app abre o Deadlock já no replay. Com o jogo aberto, o app copia o comando; cole no console do jogo (<kbd>F7</kbd>, <kbd>Ctrl</kbd>+<kbd>V</kbd>, <kbd>Enter</kbd>):
@@ -173,6 +174,10 @@ footer { margin-top: 56px; color: var(--muted); font-size: 14px; border-top: 1px
           <tr><td>em até (s)</td><td>20</td><td>Tempo máximo entre um abate e o próximo para contarem juntos.</td></tr>
           <tr><td>Gravar antes (s)</td><td>8</td><td>Quanto o clipe começa antes do primeiro abate. Mude e clique em Achar destaques de novo.</td></tr>
           <tr><td>Gravar depois (s)</td><td>4</td><td>Quanto o clipe continua depois do último abate.</td></tr>
+          <tr><td>Primeiro abate</td><td>desligado</td><td>Inclui o primeiro abate da partida feito por um jogador. A câmera fica em quem matou.</td></tr>
+          <tr><td>Primeiro Guardian derrubado</td><td>desligado</td><td>Inclui a queda do primeiro Guardian, de qualquer time. Nos objetivos, a câmera fica parada e afastada, olhando para o objetivo; o nome na lista é de quem deu o último golpe.</td></tr>
+          <tr><td>Primeiro Walker derrubado</td><td>desligado</td><td>Inclui a queda do primeiro Walker, de qualquer time.</td></tr>
+          <tr><td>Patrono derrubado</td><td>desligado</td><td>Inclui a queda final do Patrono, a que encerra a partida. Depois de mudar, clique em Achar destaques de novo.</td></tr>
         </tbody>
       </table>
     </div>

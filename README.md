@@ -14,10 +14,10 @@
 ## O que faz
 
 1. Você baixa o replay de uma partida no Deadlock (arquivo `.dem`).
-2. O app lê todos os abates e lista cada vez que um jogador fez **2 ou mais abates em até 20 segundos**. Dá para mudar a quantidade e também exigir assistências (ex.: 1 abate + 1 assistência).
+2. O app lê todos os abates e lista cada vez que um jogador fez **2 ou mais abates em até 20 segundos**. Dá para mudar a quantidade e também exigir assistências (ex.: 1 abate + 1 assistência) e incluir o **primeiro abate** da partida, o **primeiro Guardian**, o **primeiro Walker** e o **Patrono** derrubados.
 3. Para cada lance escolhido, o app volta o replay alguns segundos antes, trava a câmera no jogador, liga a gravação do OBS, desliga logo depois do último abate e pausa o replay.
 
-Cada clipe sai com um nome que diz o que é, por exemplo `144195658_03_16-17_jogador_2kills.mp4`: partida, número do lance, tempo, jogador e abates.
+Cada clipe sai com um nome que diz o que é, por exemplo `144195658_03_16-17_jogador_2kills.mp4`: partida, número do lance, tempo, jogador e abates. Os momentos especiais terminam em `primeiro_abate`, `primeiro_guardian`, `primeiro_walker` ou `patrono`.
 
 O app não usa mods e não mexe nos arquivos do jogo; ele só cria um arquivo de comandos (`cfg/dlh_cmd.cfg`).
 
@@ -61,7 +61,7 @@ bind F10 "exec dlh_cmd"
 
 1. **Baixe o replay** no Deadlock: Perfil → Histórico de partidas → escolha a partida → **Baixar replay**.
 2. Na aba **2. Destaques e gravação**, clique em **Atualizar lista** e escolha a partida.
-3. Clique em **Achar destaques**. Em alguns segundos aparece a lista com tempo, jogador, herói, abates e vítimas.
+3. Clique em **Achar destaques**. Em alguns segundos aparece a lista com tempo, tipo de lance, jogador, herói, abates e vítimas.
 4. Clique em **Abrir este replay no jogo**. Se o jogo já estiver aberto, o app copia o comando `playdemo replays/<número>`: cole no console e aperte Enter. Espere carregar e **feche o console**.
 5. Selecione as linhas (<kbd>Ctrl</kbd>/<kbd>Shift</kbd> ou **Selecionar todos**) e clique em **Gravar selecionados**. Não use o mouse nem o teclado enquanto grava. **Parar** interrompe depois do clipe atual.
 6. Os clipes vão para a pasta de gravação do OBS (**Abrir pasta dos vídeos**).
@@ -75,6 +75,12 @@ bind F10 "exec dlh_cmd"
 | em até (s) | 20 | Tempo máximo entre um abate e o próximo. |
 | Gravar antes (s) | 8 | Quanto o clipe começa antes do primeiro abate (clique em *Achar destaques* de novo depois de mudar). |
 | Gravar depois (s) | 4 | Quanto o clipe continua depois do último abate. |
+| Primeiro abate | desligado | Inclui o primeiro abate da partida feito por um jogador. A câmera fica em quem matou. |
+| Primeiro Guardian derrubado | desligado | Inclui a queda do primeiro Guardian da partida, de qualquer time. |
+| Primeiro Walker derrubado | desligado | Inclui a queda do primeiro Walker da partida, de qualquer time. |
+| Patrono derrubado | desligado | Inclui a queda final do Patrono (a que encerra a partida, não a transformação). |
+
+Nos objetivos, a câmera fica parada e afastada, olhando para o Guardian, o Walker ou o Patrono durante o clipe todo (o nome na lista é de quem deu o último golpe). Se o jogo recusar essa câmera, ela segue esse jogador. Depois de marcar ou desmarcar, clique em *Achar destaques* de novo.
 
 ## Problemas comuns
 
