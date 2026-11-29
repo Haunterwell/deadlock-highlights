@@ -17,7 +17,7 @@ from dlh.analyze import MOMENTS, find_highlights
 from dlh.theme import PALETTE
 
 APP_NAME = "Deadlock Highlights"
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 OK, BAD, WAIT = "✔", "✖", "…"
 GREEN, RED, GRAY = PALETTE["muted"], PALETTE["error"], PALETTE["muted"]
 
