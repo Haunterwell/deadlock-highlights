@@ -13,7 +13,7 @@ from tkinter import filedialog, messagebox, ttk
 from dlh import game as gm
 from dlh import recorder
 from dlh import theme
-from dlh.analyze import find_highlights
+from dlh.analyze import MOMENTS, find_highlights
 from dlh.theme import PALETTE
 
 APP_NAME = "Deadlock Highlights"
@@ -120,6 +120,8 @@ class App(tk.Tk):
                 self.cfg[k] = max(0, int(val)) if k in ("min_kills", "min_assists") else val
             except ValueError:
                 pass
+        for k, v in self.v_moments.items():
+            self.cfg[k] = bool(v.get())
         if self.cfg["min_kills"] + self.cfg["min_assists"] < 1:
             self.cfg["min_kills"] = 1
             self.v_min.set("1")
@@ -384,6 +386,14 @@ class App(tk.Tk):
         # opcoes
         opt = ttk.Frame(f, padding=(0, 8))
         opt.grid(row=1, column=0, sticky="ew")
+        mom = ttk.Frame(opt)
+        mom.pack(side="bottom", fill="x", pady=(8, 0))
+        ttk.Label(mom, text="Gravar também:").pack(side="left", padx=(0, 8))
+        self.v_moments = {}
+        for key, txt in (("first_kill", "Primeiro abate"), ("first_guardian", "Primeiro Guardian derrubado"),
+                         ("first_walker", "Primeiro Walker derrubado"), ("patron", "Patrono derrubado")):
+            self.v_moments[key] = tk.BooleanVar(value=bool(self.cfg.get(key)))
+            ttk.Checkbutton(mom, text=txt, variable=self.v_moments[key]).pack(side="left", padx=(0, 12))
         self.v_min = tk.StringVar(value=str(self.cfg["min_kills"]))
         self.v_window = tk.StringVar(value=str(self.cfg["window_s"]))
         self.v_before = tk.StringVar(value=str(self.cfg["before_s"]))
@@ -393,7 +403,7 @@ class App(tk.Tk):
                                  ("em até (s)", self.v_window, 5, 60),
                                  ("Gravar antes (s)", self.v_before, 2, 30), ("Gravar depois (s)", self.v_after, 1, 30)):
             ttk.Label(opt, text=txt).pack(side="left")
-            ttk.Spinbox(opt, from_=lo, to=hi, textvariable=var, width=4).pack(side="left", padx=(4, 12))
+            ttk.Spinbox(opt, from_=lo, to=hi, textvariable=var, width=4).pack(side="left", padx=(4, 8))
         self.b_analyze = ttk.Button(opt, text="Achar destaques", style="Gold.TButton", command=self.analyze)
         self.b_analyze.pack(side="right")
 
@@ -405,12 +415,13 @@ class App(tk.Tk):
         tf.grid(row=3, column=0, sticky="nsew", pady=4)
         tf.columnconfigure(0, weight=1)
         tf.rowconfigure(0, weight=1)
-        cols = ("n", "clock", "player", "hero", "kills", "assists", "span", "victims")
+        cols = ("n", "clock", "kind", "player", "hero", "kills", "assists", "span", "victims")
         self.tree = ttk.Treeview(tf, columns=cols, show="headings", selectmode="extended")
-        for c, t, w, a in (("n", "#", 40, "center"), ("clock", "Tempo", 70, "center"), ("player", "Jogador", 170, "w"),
+        for c, t, w, a in (("n", "#", 40, "center"), ("clock", "Tempo", 70, "center"),
+                           ("kind", "Lance", 90, "w"), ("player", "Jogador", 150, "w"),
                            ("hero", "Herói", 110, "w"), ("kills", "Abates", 60, "center"),
                            ("assists", "Assist.", 60, "center"),
-                           ("span", "Em (s)", 60, "center"), ("victims", "Vítimas", 360, "w")):
+                           ("span", "Em (s)", 60, "center"), ("victims", "Vítimas", 300, "w")):
             self.tree.heading(c, text=t)
             self.tree.column(c, width=w, anchor=a, stretch=(c == "victims"))
         self.tree.grid(row=0, column=0, sticky="nsew")
@@ -487,7 +498,7 @@ class App(tk.Tk):
 
         def work():
             return find_highlights(p, cfg["window_s"], cfg["min_kills"], cfg["before_s"],
-                                   cfg.get("min_assists", 0))
+                                   cfg.get("min_assists", 0), [k for k in MOMENTS if cfg.get(k)])
 
         def done(res):
             self.b_analyze.configure(state="normal")
@@ -497,15 +508,20 @@ class App(tk.Tk):
             self.analysis = res
             self.tree.delete(*self.tree.get_children())
             for i, h in enumerate(res["highlights"]):
+                kind = h.get("kind", "multi")
+                # os numeros so dizem algo na sequencia de abates
+                nums = (h["kills"], h.get("assists", 0), h["span_s"]) if kind == "multi" else ("–", "–", "–")
                 self.tree.insert("", "end", iid=str(i), values=(
-                    i + 1, h["clock"], h["player"], h["hero"], h["kills"], h.get("assists", 0),
-                    h["span_s"], ", ".join(h["victims"])))
+                    i + 1, h["clock"], MOMENTS.get(kind, "Sequência"), h["player"], h["hero"], *nums,
+                    ", ".join(h["victims"])))
             self.tree.selection_set(self.tree.get_children())
             what = f"{cfg['min_kills']}+ abates"
             if cfg.get("min_assists", 0):
                 what += f" e {cfg['min_assists']}+ assistências"
             msg = (f"Partida {res['match']}: {res['total_kills']} abates, {len(res['highlights'])} destaques "
                    f"({what} em até {cfg['window_s']:g} s). Lido em {time.time() - t0:.0f} s.")
+            if res.get("missing"):
+                msg += f" Não encontrei neste replay: {', '.join(res['missing'])}."
             self.l_summary.configure(text=msg)
             self.log(msg)
 
@@ -589,8 +605,8 @@ if __name__ == "__main__":
         # modo de diagnostico sem janela: DeadlockHighlights.exe --analisar <replay.dem> <saida.json>
         import json
         try:
-            Path(sys.argv[3]).write_text(json.dumps(find_highlights(sys.argv[2]), ensure_ascii=False, indent=2),
-                                         encoding="utf-8")
+            Path(sys.argv[3]).write_text(json.dumps(find_highlights(sys.argv[2], moments=list(MOMENTS)),
+                                                    ensure_ascii=False, indent=2), encoding="utf-8")
         except Exception:
             Path(sys.argv[3]).write_text(json.dumps({"erro": traceback.format_exc()}), encoding="utf-8")
             sys.exit(1)

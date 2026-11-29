@@ -82,6 +82,15 @@ def apply(root: tk.Tk) -> ttk.Style:
                   foreground=[("disabled", p["muted"])],
                   bordercolor=[("focus", p["gold"])])
 
+    style.configure("TCheckbutton", background=p["bg"], foreground=p["text"],
+                    indicatorbackground=p["card"], indicatorforeground=p["on_gold"],
+                    upperbordercolor=p["gold"], lowerbordercolor=p["gold"],
+                    indicatorsize=13, padding=(2, 2))
+    style.map("TCheckbutton",
+              background=[("active", p["bg"])],
+              foreground=[("disabled", p["muted"]), ("active", p["gold_hover"])],
+              indicatorbackground=[("selected", p["gold"]), ("pressed", p["line"])])
+
     style.configure("TNotebook", background=p["bg"], bordercolor=p["line"])
     style.configure("TNotebook.Tab", background=p["card"],
                     foreground=p["muted"], padding=(14, 6))
